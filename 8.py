@@ -7,22 +7,63 @@ sys.setrecursionlimit(10**6)
 with open('8.txt', mode='r') as f:
     text = f.read().strip().split('\n')
 
-points = [list(map(int, t.split(','))) for t in text]
-print(points)
+boxes = []
+for t in text:
+    box = list(map(int, t.split(',')))
+    boxes.append(box)
 
-def calDis(a: list[int, int, int], b: list[int, int, int]) -> float:
-    x = math.abs(a[0] - b[0])
-    y = math.abs(a[1] - b[1])
-    z = math.abs(a[2] - b[2])
+distances = list[tuple[int, int, int]]()
+for i in range(len(boxes)):
+    for j in range(len(boxes)):
+        if i == j or i > j: continue
+        boxI = boxes[i]
+        boxJ = boxes[j]
 
-    return math.sqrt(math.pow(x, 2) + math.pow(y, 2) + math.pow(z, 2))
+        distances.append((i, j, math.sqrt(math.fsum((x - y) ** 2 for x, y in zip(boxI, boxJ)))))
+
+distances = sorted(distances, key=lambda d: d[2])
 
 # part 1
-answer = 0
+unused = set(range(len(boxes)))
+circuits = list[set[int]]()
 
-print('Part 1:', answer)
+count = 1
 
-# Part 2
-answer = 0
+for i, j, _ in distances:
+    iCir = None
+    jCir = None
+    for c in circuits:
+        if i in c:
+            iCir = c
+        if j in c:
+            jCir = c
 
-print('Part 2:', answer)
+    if iCir == None and jCir == None:
+        circuits.append({i, j})
+
+    elif iCir == None and jCir != None:
+        jCir.add(i)
+
+    elif iCir != None and jCir == None:
+        iCir.add(j)
+
+    elif iCir == jCir:
+        count += 1
+        continue
+
+    else:
+        circuits.remove(iCir)
+        circuits.remove(jCir)
+        circuits.append(iCir.union(jCir))
+
+    count += 1
+
+    if i in unused: unused.remove(i)
+    if j in unused: unused.remove(j)
+    if len(unused) == 0 and len(circuits) == 1:
+        print('Part 2:', boxes[i][0] * boxes[j][0])
+        exit()
+
+    if count == 1000:
+        sizes = sorted([len(c) for c in circuits], reverse=True)
+        print('Part 1:', math.prod(sizes[:3]))
